@@ -1,0 +1,43 @@
+{
+  "updated": "2026-05-23T11:13:49+00:00",
+  "updatedKST": "05/23 20:13 KST",
+  "source": "Yahoo Finance",
+  "okCount": 5,
+  "quotes": {
+    "QQQM": {
+      "name": "QQQM 나스닥100 ETF",
+      "price": 295.44,
+      "prevClose": 294.21,
+      "currency": "USD",
+      "time": 1779480000
+    },
+    "SPLG": {
+      "name": "SPLG S&P500 ETF",
+      "price": 80.0,
+      "prevClose": 80.86,
+      "currency": "USD",
+      "time": 1761854400
+    },
+    "SCHD": {
+      "name": "SCHD 배당성장 ETF",
+      "price": 32.83,
+      "prevClose": 32.25,
+      "currency": "USD",
+      "time": 1779480000
+    },
+    "069500.KS": {
+      "name": "KODEX 200",
+      "price": 123350.0,
+      "prevClose": 123060.0,
+      "currency": "KRW",
+      "time": 1779431413
+    },
+    "KRW=X": {
+      "name": "USD/KRW 환율",
+      "price": 1520.53,
+      "prevClose": 1507.12,
+      "currency": "KRW",
+      "time": 1779496819
+    }
+  }
+}

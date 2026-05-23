@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0D1B3E">
+<title>ETF 5년 수익 추계 · 실시간 시세 · 세후 실수령</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230D1B3E'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23C9A84C'%3E%E2%82%A9%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0D1B3E;--navym:#1A2D5A;--gold:#C9A84C;--goldl:#F0D080;--goldp:#FFF8DC;
+  --white:#FFF;--bg:#F4F6FB;--green:#1A7F37;--greenb:#EAFAF1;
+  --red:#C0392B;--redb:#FDEDEC;--blue:#1F4E79;--blueb:#EBF0FA;
+  --gray:#6B7280;--grayl:#E8ECF0;--border:#DDE2EC;
+  --shadow:0 4px 24px rgba(13,27,62,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:#1A1A2E;-webkit-text-size-adjust:100%}
+.hdr{background:linear-gradient(135deg,var(--navy) 0%,var(--navym) 70%,#0F2448 100%);padding:28px 24px 20px;position:relative;overflow:hidden}
+.hdr::before{content:'';position:absolute;top:-80px;right:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,.13) 0%,transparent 70%)}
+.hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--goldl),var(--gold))}
+.hdr-inner{max-width:1060px;margin:0 auto}
+.hdr-badge{display:inline-block;background:rgba(201,168,76,.2);border:1px solid rgba(201,168,76,.4);color:var(--goldl);font-size:10px;font-weight:500;letter-spacing:2px;padding:3px 10px;border-radius:20px;margin-bottom:10px}
+.hdr-title{font-family:'Noto Serif KR',serif;font-size:21px;font-weight:700;color:#fff;line-height:1.3;margin-bottom:5px}
+.hdr-sub{font-size:12px;color:rgba(255,255,255,.6);line-height:1.6}
+.nav{background:var(--navy);display:flex;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.nav::-webkit-scrollbar{display:none}
+.nav-in{display:flex;max-width:1060px;margin:0 auto;width:100%}
+.nav-tab{padding:13px 16px;font-size:12px;font-weight:500;color:rgba(255,255,255,.5);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.nav-tab.active{color:var(--goldl);border-bottom-color:var(--gold);background:rgba(201,168,76,.07)}
+.main{max-width:1060px;margin:0 auto;padding:24px 16px 60px}
+.sec{display:none;animation:fi .3s ease}.sec.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ttl{font-family:'Noto Serif KR',serif;font-size:17px;font-weight:700;color:var(--navy);padding-bottom:10px;border-bottom:2px solid var(--gold);margin-bottom:18px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.desc{font-size:12px;color:var(--gray);margin:-10px 0 18px;line-height:1.6}
+.card{background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px;border:1px solid var(--border)}
+.ctitle{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:linear-gradient(145deg,var(--navy),var(--navym));border-radius:12px;padding:16px;text-align:center;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--goldl))}
+.kpi-l{font-size:10px;color:rgba(255,255,255,.55);margin-bottom:5px;line-height:1.4}
+.kpi-v{font-family:'Noto Serif KR',serif;font-size:18px;font-weight:700;color:var(--goldl)}
+.kpi-s{font-size:9px;color:rgba(255,255,255,.38);margin-top:3px}
+.kpi.red{background:linear-gradient(145deg,#5C1616,#8B2323)}
+.kpi.green{background:linear-gradient(145deg,#0D3A1E,#1A7F37)}
+/* TABLE */
+.tbl-w{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead th{background:var(--navy);color:#fff;padding:9px 10px;text-align:center;font-weight:600;font-size:10px;white-space:nowrap}
+thead th:first-child{text-align:left}
+tbody tr:nth-child(even){background:var(--blueb)}
+tbody td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--border)}
+tbody td:first-child{text-align:left;font-weight:600;color:var(--navym)}
+.tr-total td{font-weight:700;color:var(--navy)!important;background:var(--grayl)!important;font-size:12px}
+/* BADGE */
+.badge{display:inline-block;padding:2px 6px;border-radius:20px;font-size:9px;font-weight:600}
+.bg{background:var(--greenb);color:var(--green)}.bo{background:var(--goldp);color:#8B6914}
+.bb{background:var(--blueb);color:var(--blue)}.br{background:var(--redb);color:var(--red)}
+/* PROGRESS */
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.prog-lbl{width:120px;font-size:11px;font-weight:500;color:var(--navy);flex-shrink:0}
+.prog-wrap{flex:1;height:18px;background:#EEF0F7;border-radius:9px;overflow:hidden}
+.prog-bar{height:100%;border-radius:9px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;font-size:9px;font-weight:700;color:#fff;width:0%;transition:width 1.2s ease}
+.prog-pct{width:45px;text-align:right;font-size:11px;font-weight:700;color:var(--navy)}
+/* SLIDER */
+.slider-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.sldr{background:var(--blueb);border-radius:10px;padding:14px}
+.sldr-lbl{font-size:11px;font-weight:700;color:var(--navym);margin-bottom:7px;display:flex;justify-content:space-between}
+.sldr-v{font-size:16px;font-weight:700;color:var(--navy);font-family:'Noto Serif KR',serif}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:#C5CAD8;outline:none;margin-top:7px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:none;border-radius:50%;background:var(--gold);cursor:pointer}
+.sim-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:6px}
+.sim-box{border-radius:10px;padding:14px;text-align:center}
+.sim-lbl{font-size:10px;color:var(--gray);margin-bottom:4px}
+.sim-val{font-size:16px;font-weight:700;font-family:'Noto Serif KR',serif}
+/* TAX CARD */
+.tax-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tx-card{border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.tx-hdr{padding:11px 14px;font-size:12px;font-weight:700;color:#fff;text-align:center}
+.tx-body{padding:12px 14px;background:#fff}
+.tx-row{display:flex;justify-content:space-between;margin-bottom:7px;font-size:11px;padding-bottom:6px;border-bottom:1px dashed var(--border)}
+.tx-row:last-child{border:none;margin:0;padding:0}
+.tx-k{color:var(--gray)}.tx-v{font-weight:600;color:var(--navy)}
+.tx-v.g{color:var(--green)}.tx-v.r{color:var(--red)}
+/* ═══ LIVE QUOTES ═══ */
+.live-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:12px;padding:11px 14px;margin-bottom:16px;box-shadow:var(--shadow)}
+.live-status{font-size:11px;color:var(--gray);display:flex;align-items:center;gap:7px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--gray);flex-shrink:0}
+.live-dot.on{background:var(--green);box-shadow:0 0 0 0 rgba(26,127,55,.5);animation:pulse 2s infinite}
+.live-dot.cache{background:var(--gold)}
+.live-dot.err{background:var(--red)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,127,55,.5)}70%{box-shadow:0 0 0 7px rgba(26,127,55,0)}100%{box-shadow:0 0 0 0 rgba(26,127,55,0)}}
+.btn{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
+.btn:active{opacity:.7}
+.btn[disabled]{opacity:.5;cursor:default}
+.quote-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.q-card{background:#fff;border-radius:14px;border:1px solid var(--border);box-shadow:var(--shadow);padding:16px 16px 14px;position:relative;overflow:hidden}
+.q-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--ac,var(--navy))}
+.q-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.q-tick{font-family:'Noto Serif KR',serif;font-size:15px;font-weight:700;color:var(--navy)}
+.q-badge{font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;background:var(--blueb);color:var(--blue)}
+.q-badge.kr{background:var(--greenb);color:var(--green)}
+.q-desc{font-size:10px;color:var(--gray);margin-bottom:10px}
+.q-price{font-family:'Noto Serif KR',serif;font-size:23px;font-weight:700;color:var(--navy);line-height:1.1}
+.q-krw{font-size:10px;color:var(--gray);margin-top:2px}
+.q-chg{font-size:12px;font-weight:700;margin-top:7px;display:inline-block;padding:3px 9px;border-radius:7px}
+.q-up{color:var(--red);background:var(--redb)}
+.q-down{color:var(--blue);background:var(--blueb)}
+.q-flat{color:var(--gray);background:var(--grayl)}
+.q-na{font-size:12px;color:var(--gray);padding:18px 0;text-align:center}
+.q-skel{height:108px;background:linear-gradient(90deg,#eef0f5 25%,#f6f7fa 50%,#eef0f5 75%);background-size:200% 100%;animation:shim 1.3s infinite;border-radius:14px}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.fx-card{background:linear-gradient(145deg,var(--navy),var(--navym));border-radius:14px;padding:16px;color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;position:relative;overflow:hidden}
+.fx-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--goldl))}
+.fx-l{font-size:11px;color:rgba(255,255,255,.6)}
+.fx-v{font-family:'Noto Serif KR',serif;font-size:22px;font-weight:700;color:var(--goldl)}
+.fx-chg{font-size:12px;font-weight:700}
+.note{font-size:11px;color:var(--gray);line-height:1.7;background:var(--blueb);border-left:3px solid var(--blue);border-radius:6px;padding:10px 14px}
+/* RESPONSIVE */
+@media(max-width:600px){.slider-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}.tax-grid{grid-template-columns:1fr}}
+@media(min-width:861px){
+  .hdr{padding:36px 24px 26px}
+  .hdr-title{font-size:26px}.hdr-sub{font-size:13px}
+  .main{padding:30px 20px 80px}
+  .ttl{font-size:20px}.card{padding:24px}
+  table{font-size:12px}thead th{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-badge">일반계좌 · LIVE QUOTES + 5-YEAR PROJECTION</div>
+    <div class="hdr-title">ETF 5년 수익 추계 &amp; 세후 실수령 분석</div>
+    <div class="hdr-sub">월 650만원 일반계좌 전액 운용 · QQQM · SPLG · SCHD · KODEX 200 · 야후 파이낸스 실시간 시세 연동</div>
+  </div>
+</div>
+<nav class="nav">
+  <div class="nav-in">
+    <div class="nav-tab active" data-tab="live">📡 실시간 시세</div>
+    <div class="nav-tab" data-tab="summary">📊 종합 요약</div>
+    <div class="nav-tab" data-tab="projection">📈 수익 추계</div>
+    <div class="nav-tab" data-tab="tax">💰 세금 계산</div>
+    <div class="nav-tab" data-tab="simulator">🔢 시뮬레이터</div>
+    <div class="nav-tab" data-tab="tips">💡 절세 전략</div>
+  </div>
+</nav>
+<div class="main">
+
+<!-- ═ LIVE QUOTES ═ -->
+<div class="sec active" id="live">
+  <div class="ttl">📡 실시간 ETF 시세 <span style="font-size:11px;font-weight:400;color:var(--gray)">· Yahoo Finance</span></div>
+  <p class="desc">보유 ETF 4종의 현재가와 전일 대비 등락, 원/달러 환율을 실시간으로 보여줍니다. 미국장 가격은 환율을 적용한 원화 환산액도 함께 표시됩니다.</p>
+  <div class="live-bar">
+    <div class="live-status"><span class="live-dot" id="ldot"></span><span id="lstatus">시세 불러오는 중…</span></div>
+    <button class="btn" id="refreshBtn">⟳ 새로고침</button>
+  </div>
+  <div class="fx-card" id="fxCard">
+    <div><div class="fx-l">💵 원/달러 환율 (USD/KRW)</div><div class="fx-v" id="fxVal">—</div></div>
+    <div style="text-align:right"><div class="fx-l">전일 대비</div><div class="fx-chg" id="fxChg">—</div></div>
+  </div>
+  <div class="quote-grid" id="quoteGrid">
+    <div class="q-skel"></div><div class="q-skel"></div><div class="q-skel"></div><div class="q-skel"></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📐 현재가 기준 포트폴리오 한눈에 (월 650만원 배분)</div>
+    <div class="tbl-w">
+      <table>
+        <thead><tr><th>ETF</th><th>현재가</th><th>전일 대비</th><th>월 투자액</th><th>비중</th><th>구분</th></tr></thead>
+        <tbody id="portRows">
+          <tr><td colspan="6" style="text-align:center;color:var(--gray)">시세 불러오는 중…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note">📌 시세 출처: Yahoo Finance. 접속 시 실시간 조회를 시도하고, 실패하면 30분마다 자동 갱신된 캐시(prices.json)를 사용합니다. 실시간 시세는 거래소·환율에 따라 15~20분 지연될 수 있으며, 투자 판단의 참고 자료입니다.</p>
+</div>
+
+<!-- ═ SUMMARY ═ -->
+<div class="sec" id="summary">
+  <div class="ttl">📊 5년 투자 결과 종합 요약</div>
+  <p class="desc">월 650만원 일반계좌 적립식 · QQQM 12% / SPLG 10% / SCHD 8% / KODEX 5% 보수적 수익률 기준</p>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-l">5년 총 납입 원금</div><div class="kpi-v">3억 9,000만</div><div class="kpi-s">650만 × 60개월</div></div>
+    <div class="kpi"><div class="kpi-l">세전 총 평가액</div><div class="kpi-v">4억 9,216만</div><div class="kpi-s">월 복리 FV 합산</div></div>
+    <div class="kpi red"><div class="kpi-l">세금 합계</div><div class="kpi-v">1,729만</div><div class="kpi-s">양도세 1,505만 + 배당세 224만</div></div>
+    <div class="kpi green"><div class="kpi-l">세후 실수령 평가액</div><div class="kpi-v">4억 7,487만</div><div class="kpi-s">원금 대비 세후 +21.8%</div></div>
+    <div class="kpi"><div class="kpi-l">세후 순이익</div><div class="kpi-v">8,487만</div><div class="kpi-s">세전 1억 216만 → 세후</div></div>
+    <div class="kpi"><div class="kpi-l">실효 세율</div><div class="kpi-v">16.9%</div><div class="kpi-s">세금/세전수익 기준</div></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📐 포트폴리오 구성 비중 · 월 650만원</div>
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <canvas id="donut" width="160" height="160" style="flex-shrink:0"></canvas>
+      <div style="flex:1;min-width:160px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px"><div style="width:12px;height:12px;border-radius:3px;background:#1A2D5A;flex-shrink:0"></div><span style="flex:1;font-weight:600">QQQM 나스닥100</span><span style="font-weight:700;color:var(--navy)">38.5% · 250만</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px"><div style="width:12px;height:12px;border-radius:3px;background:#2980B9;flex-shrink:0"></div><span style="flex:1;font-weight:600">SPLG S&amp;P500</span><span style="font-weight:700;color:var(--navy)">30.8% · 200만</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px"><div style="width:12px;height:12px;border-radius:3px;background:#C9A84C;flex-shrink:0"></div><span style="flex:1;font-weight:600">SCHD 배당성장</span><span style="font-weight:700;color:var(--navy)">7.7% · 50만</span></div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px"><div style="width:12px;height:12px;border-radius:3px;background:#1A7F37;flex-shrink:0"></div><span style="flex:1;font-weight:600">KODEX 200 국내</span><span style="font-weight:700;color:var(--navy)">23.1% · 150만</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="tax-grid">
+    <div class="tx-card">
+      <div class="tx-hdr" style="background:#1F4E79">해외직구 양도소득세</div>
+      <div class="tx-body">
+        <div class="tx-row"><span class="tx-k">해외 자본차익 합계</span><span class="tx-v">8,090만원</span></div>
+        <div class="tx-row"><span class="tx-k">5년 기본공제 (250만×5)</span><span class="tx-v g">△1,250만원</span></div>
+        <div class="tx-row"><span class="tx-k">과세표준</span><span class="tx-v">6,840만원</span></div>
+        <div class="tx-row"><span class="tx-k">KODEX 200 매매차익</span><span class="tx-v g">비과세 ✅</span></div>
+        <div class="tx-row"><span class="tx-k"><strong>양도소득세 22%</strong></span><span class="tx-v r"><strong>1,505만원</strong></span></div>
+      </div>
+    </div>
+    <div class="tx-card">
+      <div class="tx-hdr" style="background:var(--green)">배당소득세</div>
+      <div class="tx-body">
+        <div class="tx-row"><span class="tx-k">5년 배당 합계</span><span class="tx-v">1,452만원</span></div>
+        <div class="tx-row"><span class="tx-k">연평균 배당 합산</span><span class="tx-v g">약 290만원/년 ✅</span></div>
+        <div class="tx-row"><span class="tx-k">종합과세 2,000만 대비</span><span class="tx-v g">안전 구간</span></div>
+        <div class="tx-row"><span class="tx-k"><strong>배당소득세 15.4%</strong></span><span class="tx-v r"><strong>224만원</strong></span></div>
+        <div class="tx-row"><span class="tx-k"><strong>세금 합계</strong></span><span class="tx-v r"><strong>1,729만원</strong></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═ PROJECTION ═ -->
+<div class="sec" id="projection">
+  <div class="ttl">📈 ETF별 5년 수익 추계</div>
+  <p class="desc">QQQM 12% / SPLG 10% / SCHD 8% / KODEX 5% · 월 복리 적립식 FV 계산</p>
+  <div class="card">
+    <div class="ctitle">📊 ETF 4종 — 5년 적립 추계</div>
+    <div class="tbl-w">
+      <table>
+        <thead><tr><th>ETF</th><th>월 투자액</th><th>연 수익률</th><th>5년 원금</th><th>5년 후 평가액</th><th>자본차익</th><th>배당 수익</th><th>합계 수익</th></tr></thead>
+        <tbody>
+          <tr><td>QQQM (나스닥100 직구)</td><td>250만원</td><td><span class="badge bb">12.0%</span></td><td>1억 5,000만</td><td><strong>2억 85만</strong></td><td>4,898만</td><td>187만</td><td><strong>5,085만</strong></td></tr>
+          <tr><td>SPLG (S&amp;P500 직구)</td><td>200만원</td><td><span class="badge bb">10.0%</span></td><td>1억 2,000만</td><td><strong>1억 5,312만</strong></td><td>2,842만</td><td>470만</td><td><strong>3,312만</strong></td></tr>
+          <tr style="background:var(--goldp)"><td>SCHD (배당성장 직구)</td><td>50만원</td><td><span class="badge bo">8.0%</span></td><td>3,000만</td><td><strong>3,647만</strong></td><td>350만</td><td>297만</td><td><strong>647만</strong></td></tr>
+          <tr style="background:var(--greenb)"><td>KODEX 200 (국내 일반계좌)</td><td>150만원</td><td><span class="badge bg">5.0%</span></td><td>9,000만</td><td><strong>1억 172만</strong></td><td>674만 <span class="badge bg">비과세</span></td><td>498만</td><td><strong>1,172만</strong></td></tr>
+          <tr class="tr-total"><td>전체 합계</td><td>650만원</td><td>—</td><td><strong>3억 9,000만</strong></td><td><strong>4억 9,216만</strong></td><td><strong>8,764만</strong></td><td><strong>1,452만</strong></td><td><strong>1억 216만</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📊 원금 대비 비중 시각화</div>
+    <div class="prog-row"><div class="prog-lbl">QQQM 나스닥100</div><div class="prog-wrap"><div class="prog-bar" data-w="38.5" style="background:linear-gradient(90deg,#1A2D5A,#2A4080)">38.5%</div></div><div class="prog-pct">1.5억</div></div>
+    <div class="prog-row"><div class="prog-lbl">SPLG S&amp;P500</div><div class="prog-wrap"><div class="prog-bar" data-w="30.8" style="background:linear-gradient(90deg,#1F6FAE,#2980B9)">30.8%</div></div><div class="prog-pct">1.2억</div></div>
+    <div class="prog-row"><div class="prog-lbl">KODEX 200</div><div class="prog-wrap"><div class="prog-bar" data-w="23.1" style="background:linear-gradient(90deg,#1A7F37,#27AE60)">23.1%</div></div><div class="prog-pct">9,000만</div></div>
+    <div class="prog-row"><div class="prog-lbl">SCHD 배당성장</div><div class="prog-wrap"><div class="prog-bar" data-w="7.7" style="background:linear-gradient(90deg,#8B6914,#C9A84C)">7.7%</div></div><div class="prog-pct">3,000만</div></div>
+  </div>
+</div>
+
+<!-- ═ TAX ═ -->
+<div class="sec" id="tax">
+  <div class="ttl">💰 세금 계산 상세</div>
+  <p class="desc">해외직구 양도소득세(22% 분류과세) · 배당소득세(15.4%) · KODEX 200 매매차익 비과세</p>
+  <div class="card">
+    <div class="ctitle">🧮 단계별 세금 계산</div>
+    <div class="tbl-w">
+      <table>
+        <thead><tr><th>구분</th><th>항목</th><th>금액</th><th>계산 방법</th></tr></thead>
+        <tbody>
+          <tr style="background:#EBF5FB"><td rowspan="5" style="font-weight:700;color:#1F4E79;background:#DBEAFE">해외직구<br>양도세</td><td>QQQM 자본차익</td><td>4,898만원</td><td>총수익 5,085만 − 배당 187만</td></tr>
+          <tr style="background:#EBF5FB"><td>SPLG 자본차익</td><td>2,842만원</td><td>총수익 3,312만 − 배당 470만</td></tr>
+          <tr style="background:#EBF5FB"><td>SCHD 자본차익</td><td>350만원</td><td>총수익 647만 − 배당 297만</td></tr>
+          <tr style="background:#EBF5FB"><td>5년 기본공제 합계</td><td style="color:var(--green)">△1,250만원</td><td>연 250만원 × 5년</td></tr>
+          <tr style="background:var(--redb)"><td><strong>양도소득세 (22%)</strong></td><td><strong style="color:var(--red)">1,505만원</strong></td><td>(4,898+2,842+350−1,250) × 22% = 6,840만 × 22%</td></tr>
+          <tr style="background:var(--greenb)"><td rowspan="2" style="font-weight:700;color:var(--green);background:#C8EFDA">KODEX 200</td><td>매매차익</td><td>674만원</td><td>국내 상장 ETF 매매차익</td></tr>
+          <tr style="background:var(--greenb)"><td><strong>매매차익 과세</strong></td><td><strong style="color:var(--green)">비과세 ✅</strong></td><td>국내 주식 매매차익 = 세금 0원</td></tr>
+          <tr style="background:#EAFAF1"><td rowspan="3" style="font-weight:700;color:var(--green);background:#C8EFDA">배당<br>소득세</td><td>5년 배당 합계</td><td>1,452만원</td><td>QQQM 187+SPLG 470+SCHD 297+KODEX 498</td></tr>
+          <tr style="background:#EAFAF1"><td>연평균 배당</td><td style="color:var(--green)">약 290만원/년 ✅</td><td>종합과세 2,000만원 한도 대비 안전</td></tr>
+          <tr style="background:var(--redb)"><td><strong>배당소득세 (15.4%)</strong></td><td><strong style="color:var(--red)">224만원</strong></td><td>1,452 × 15.4%</td></tr>
+          <tr class="tr-total"><td colspan="2"><strong>세금 합계</strong></td><td><strong style="color:var(--red);font-size:13px">1,729만원</strong></td><td>실효세율 16.9% (세전 수익 1억 216만 기준)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card" style="background:var(--goldp);border:1px solid #E5C96A">
+    <div class="ctitle">💡 절세 포인트 — 기본공제 &amp; KODEX 비과세</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="background:rgba(201,168,76,.15);border-left:3px solid var(--gold);border-radius:6px;padding:10px 14px;font-size:11px;line-height:1.7">
+        <strong>연 250만원 기본공제 적극 활용</strong><br>매년 12월 해외주식 수익 250만원 확정 후 재매수 → 연간 최대 55만원 (=250만×22%) 절세<br>5년 누적 기본공제 활용 시 최대 <strong>275만원 추가 절세</strong>
+      </div>
+      <div style="background:rgba(26,127,55,.1);border-left:3px solid var(--green);border-radius:6px;padding:10px 14px;font-size:11px;line-height:1.7">
+        <strong>KODEX 200 매매차익 비과세 ✅</strong><br>국내 상장 ETF 매매차익은 양도세 없음 → 자본차익 674만원 전액 비과세<br>단, 배당(분배금)은 15.4% 과세 대상
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═ SIMULATOR ═ -->
+<div class="sec" id="simulator">
+  <div class="ttl">🔢 수익률 시뮬레이터</div>
+  <p class="desc">수익률을 조정하면 5년 세후 평가액이 실시간으로 계산됩니다.</p>
+  <div class="card">
+    <div class="ctitle">📐 수익률 가정 조정 (슬라이더)</div>
+    <div class="slider-grid">
+      <div class="sldr"><div class="sldr-lbl">QQQM 연 수익률 <span class="sldr-v" id="v-qqqm">12%</span></div><input type="range" min="5" max="25" value="12" id="s-qqqm"></div>
+      <div class="sldr"><div class="sldr-lbl">SPLG 연 수익률 <span class="sldr-v" id="v-splg">10%</span></div><input type="range" min="3" max="18" value="10" id="s-splg"></div>
+      <div class="sldr"><div class="sldr-lbl">SCHD 연 수익률 <span class="sldr-v" id="v-schd">8%</span></div><input type="range" min="3" max="14" value="8" id="s-schd"></div>
+      <div class="sldr"><div class="sldr-lbl">KODEX 연 수익률 <span class="sldr-v" id="v-kdx">5%</span></div><input type="range" min="1" max="12" value="5" id="s-kdx"></div>
+    </div>
+    <div class="sim-res" id="sim-res"></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📊 시나리오별 세후 평가액</div>
+    <div class="tbl-w">
+      <table>
+        <thead><tr><th>시나리오</th><th>QQQM 수익률</th><th>세전 평가액</th><th>세금 추정</th><th>세후 평가액</th><th>원금 대비</th></tr></thead>
+        <tbody>
+          <tr style="background:var(--redb)"><td>🔻 보수 (약세장)</td><td>8%</td><td>약 4.4억</td><td>약 900만</td><td>약 4.3억</td><td style="color:var(--green)">+10%</td></tr>
+          <tr style="background:var(--goldp)"><td><strong>📊 기준 (현재 가정)</strong></td><td><strong>12%</strong></td><td><strong>4억 9,216만</strong></td><td><strong>1,729만</strong></td><td><strong>4억 7,487만</strong></td><td style="color:var(--green)"><strong>+21.8%</strong></td></tr>
+          <tr style="background:var(--greenb)"><td>🚀 낙관 (강세장)</td><td>15%</td><td>약 5.7억</td><td>약 2,300만</td><td>약 5.5억</td><td style="color:var(--green)">+41%</td></tr>
+          <tr style="background:var(--blueb)"><td>🌙 초강세 (나스닥↑)</td><td>20%</td><td>약 6.8억</td><td>약 3,200만</td><td>약 6.5억</td><td style="color:var(--green)">+66%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═ TIPS ═ -->
+<div class="sec" id="tips">
+  <div class="ttl">💡 절세 전략 핵심 가이드</div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card" style="border-left:4px solid var(--gold)">
+      <div class="ctitle">Tip 1 — 연 250만원 기본공제 매년 확정 매도·재매수</div>
+      <p style="font-size:12px;line-height:1.8;color:#333">QQQM·SPLG의 매매차익은 <strong>22% 양도소득세 분류과세</strong> → 종합과세 2,000만원 계산에서 완전 제외됩니다.</p>
+      <div style="margin-top:10px;padding:10px 14px;background:var(--goldp);border-radius:8px;font-size:11px;border-left:3px solid var(--gold)">
+        💰 매년 12월 수익 250만원 확정 후 재매수 → 연 <strong>55만원</strong> 절세 · 5년 누계 <strong>275만원</strong>
+      </div>
+    </div>
+    <div class="card" style="border-left:4px solid var(--green)">
+      <div class="ctitle">Tip 2 — 배우자 증여 후 매도 (양도세 제로화)</div>
+      <p style="font-size:12px;line-height:1.8;color:#333">큰 수익 발생 시 매도 전 배우자에게 증여하세요. 10년간 6억원 공제, 증여 후 취득 단가가 시가로 재설정됩니다.</p>
+      <div style="margin-top:10px;padding:10px 14px;background:var(--greenb);border-radius:8px;font-size:11px;border-left:3px solid var(--green)">
+        예시: QQQM 2억 평가 · 원금 1.5억 → 배우자 증여 후 매도 시 양도세 <strong>≈ 0원</strong>
+      </div>
+    </div>
+    <div class="card" style="border-left:4px solid #2980B9">
+      <div class="ctitle">Tip 3 — 배당 종합과세 모니터링</div>
+      <p style="font-size:12px;line-height:1.8;color:#333">현재 연평균 배당 약 290만원 수준으로 2,000만원 한도 내 안전합니다. <strong>SCHD 비중을 확대할 경우 재확인</strong>이 필요합니다.</p>
+      <div style="margin-top:10px;padding:10px 14px;background:var(--blueb);border-radius:8px;font-size:11px;border-left:3px solid #2980B9">
+        ⚠️ 연 배당 합산 2,000만원 초과 시 → 종합과세 대상 (최대 세율 49.5%) · SCHD 비중 조절 필요
+      </div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,var(--navy),var(--navym))">
+      <div class="ctitle" style="color:var(--goldl)">📝 실행 체크리스트</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="padding:9px 14px;background:rgba(255,255,255,.07);border-radius:8px;font-size:12px;color:rgba(255,255,255,.9);border-left:3px solid var(--gold)">☑ 매년 12월 해외주식 수익 250만원 확정·재매수 (기본공제 활용)</div>
+        <div style="padding:9px 14px;background:rgba(255,255,255,.07);border-radius:8px;font-size:12px;color:rgba(255,255,255,.9);border-left:3px solid #27AE60">☑ 큰 수익 시 배우자 증여 후 매도 → 양도세 제로화 전략</div>
+        <div style="padding:9px 14px;background:rgba(255,255,255,.07);border-radius:8px;font-size:12px;color:rgba(255,255,255,.9);border-left:3px solid #2980B9">☑ 배당 연간 합산액 모니터링 (현재 약 290만원 · 안전 구간)</div>
+        <div style="padding:9px 14px;background:rgba(255,255,255,.07);border-radius:8px;font-size:12px;color:rgba(255,255,255,.9);border-left:3px solid #9B59B6">☑ QQQM/SPLG 비중 유지 → 양도세 22% 분류과세 (종합과세 비합산)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+/* ───────── 탭 전환 ───────── */
+document.querySelectorAll('.nav-tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-tab,.sec').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='projection') setTimeout(animBars,100);
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+/* ───────── 도넛 차트 ───────── */
+(function(){
+  const cv=document.getElementById('donut');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const cx=80,cy=80,ro=66,ri=42;
+  const segs=[{v:38.5,c:'#1A2D5A'},{v:30.8,c:'#2980B9'},{v:7.7,c:'#C9A84C'},{v:23.1,c:'#1A7F37'}];
+  let s=-Math.PI/2;
+  segs.forEach(d=>{
+    const a=d.v/100*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,ro,s,s+a);ctx.closePath();
+    ctx.fillStyle=d.c;ctx.fill();s+=a;
+  });
+  ctx.beginPath();ctx.arc(cx,cy,ri,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+  ctx.fillStyle='#0D1B3E';ctx.font='bold 11px Noto Sans KR';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('650만/월',cx,cy);
+})();
+
+function animBars(){
+  document.querySelectorAll('.prog-bar').forEach(b=>{b.style.width=b.dataset.w+'%'});
+}
+
+/* ───────── 시뮬레이터 ───────── */
+function fvAnn(pmt,ra,n=60){const r=(1+ra)**(1/12)-1;return pmt*((1+r)**n-1)/r}
+function calcAll(r){
+  const etfs=[
+    {pmt:250,r:r.qqqm/100,div:0.004},
+    {pmt:200,r:r.splg/100,div:0.013},
+    {pmt:50, r:r.schd/100,div:0.034},
+    {pmt:150,r:r.kdx/100, div:0.020},
+  ];
+  let totFv=0,totPrin=0,totOvCap=0,totDiv=0;
+  etfs.forEach((e,i)=>{
+    const fv=fvAnn(e.pmt,e.r);
+    const prin=e.pmt*60;
+    const gain=fv-prin;
+    const divd=(fv+prin)/2*e.div*5;
+    const cap=gain-divd;
+    totFv+=fv; totPrin+=prin; totDiv+=divd;
+    if(i<3) totOvCap+=cap;
+  });
+  const taxable=Math.max(totOvCap-1250,0);
+  const yangTax=taxable*0.22;
+  const divTax=totDiv*0.154;
+  const totalTax=yangTax+divTax;
+  const totalProfit=totFv-totPrin;
+  const netProfit=totalProfit-totalTax;
+  return{totFv,totPrin,totalProfit,totalTax,netFv:totFv-totalTax,netProfit,eff:totalTax/totalProfit*100,netRet:netProfit/totPrin*100};
+}
+function fmt(n){return n>=10000?(n/10000).toFixed(1)+'억':Math.round(n).toLocaleString()+'만'}
+function render(rates){
+  const r=calcAll(rates);
+  document.getElementById('sim-res').innerHTML=`
+    <div class="sim-box" style="background:var(--blueb)"><div class="sim-lbl">세전 총 평가액</div><div class="sim-val" style="color:var(--navy)">${fmt(r.totFv)}원</div></div>
+    <div class="sim-box" style="background:var(--redb)"><div class="sim-lbl">세금 합계</div><div class="sim-val" style="color:var(--red)">${fmt(r.totalTax)}원</div></div>
+    <div class="sim-box" style="background:var(--greenb)"><div class="sim-lbl">세후 실수령</div><div class="sim-val" style="color:var(--green)">${fmt(r.netFv)}원</div></div>
+    <div class="sim-box" style="background:var(--goldp)"><div class="sim-lbl">세후 수익률</div><div class="sim-val" style="color:#8B6914">+${r.netRet.toFixed(1)}%</div></div>
+    <div class="sim-box" style="background:var(--grayl)"><div class="sim-lbl">실효 세율</div><div class="sim-val" style="color:var(--navy)">${r.eff.toFixed(1)}%</div></div>
+  `;
+}
+['qqqm','splg','schd','kdx'].forEach(k=>{
+  const s=document.getElementById('s-'+k);
+  const v=document.getElementById('v-'+k);
+  s.addEventListener('input',()=>{
+    v.textContent=s.value+'%';
+    render({qqqm:+document.getElementById('s-qqqm').value,splg:+document.getElementById('s-splg').value,
+            schd:+document.getElementById('s-schd').value,kdx:+document.getElementById('s-kdx').value});
+  });
+});
+render({qqqm:12,splg:10,schd:8,kdx:5});
+
+/* ═══════════ 야후 파이낸스 실시간 시세 연동 ═══════════ */
+const SYMBOLS=['QQQM','SPLG','SCHD','069500.KS','KRW=X'];
+const META={
+  'QQQM':{name:'QQQM',desc:'나스닥100 ETF · 미국 직구',ccy:'USD',color:'#1A2D5A',mkt:'미국',pmt:250,wt:38.5},
+  'SPLG':{name:'SPLG',desc:'S&P500 ETF · 미국 직구',ccy:'USD',color:'#2980B9',mkt:'미국',pmt:200,wt:30.8},
+  'SCHD':{name:'SCHD',desc:'배당성장 ETF · 미국 직구',ccy:'USD',color:'#C9A84C',mkt:'미국',pmt:50,wt:7.7},
+  '069500.KS':{name:'KODEX 200',desc:'코스피200 ETF · 국내',ccy:'KRW',color:'#1A7F37',mkt:'국내',pmt:150,wt:23.1},
+};
+const PROXIES=[
+  u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u),
+];
+function yahooURL(sym){
+  return 'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=1d';
+}
+async function fetchOne(sym,proxyFn){
+  const res=await fetch(proxyFn(yahooURL(sym)),{cache:'no-store'});
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const j=await res.json();
+  const m=j.chart.result[0].meta;
+  return {price:m.regularMarketPrice,
+          prevClose:(m.previousClose??m.chartPreviousClose),
+          currency:m.currency,time:m.regularMarketTime};
+}
+async function fetchLiveAll(){
+  for(const proxyFn of PROXIES){
+    try{
+      const arr=await Promise.all(SYMBOLS.map(s=>fetchOne(s,proxyFn)));
+      const data={}; SYMBOLS.forEach((s,i)=>data[s]=arr[i]);
+      if(data['QQQM'] && data['QQQM'].price>0) return data;
+    }catch(e){/* 다음 프록시 시도 */}
+  }
+  throw new Error('모든 프록시 실패');
+}
+async function fetchCache(){
+  const res=await fetch('./prices.json?t='+Date.now(),{cache:'no-store'});
+  if(!res.ok) throw new Error('캐시 없음');
+  const c=await res.json();
+  const data={};
+  for(const [k,v] of Object.entries(c.quotes||{})){
+    data[k]={price:v.price,prevClose:v.prevClose,currency:v.currency};
+  }
+  return {data,info:c};
+}
+function fmtKST(d){
+  try{
+    return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',
+      hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
+  }catch(e){return d.toLocaleString('ko-KR');}
+}
+function setStatus(txt,cls){
+  document.getElementById('lstatus').textContent=txt;
+  const dot=document.getElementById('ldot');
+  dot.className='live-dot'+(cls?' '+cls:'');
+}
+function chgChip(price,prev,ccy){
+  const chg=price-prev, pct=prev?chg/prev*100:0;
+  const up=chg>0, down=chg<0;
+  const cls=up?'q-up':(down?'q-down':'q-flat');
+  const sign=up?'▲':(down?'▼':'—');
+  const dec=ccy==='USD'?2:0;
+  const abs=Math.abs(chg).toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  return {cls,html:`${sign} ${abs} (${up?'+':(down?'-':'')}${Math.abs(pct).toFixed(2)}%)`};
+}
+function renderQuotes(data){
+  const fx=data['KRW=X'] && data['KRW=X'].price>0 ? data['KRW=X'].price : null;
+  /* 환율 카드 */
+  if(fx){
+    document.getElementById('fxVal').textContent=fx.toLocaleString('ko-KR',{maximumFractionDigits:2})+' 원';
+    const c=chgChip(fx,data['KRW=X'].prevClose,'KRW');
+    const el=document.getElementById('fxChg');
+    el.textContent=c.html;
+    el.style.color=c.cls==='q-up'?'#FF8A80':(c.cls==='q-down'?'#82B1FF':'#fff');
+  }
+  /* ETF 카드 */
+  let gh='';
+  ['QQQM','SPLG','SCHD','069500.KS'].forEach(sym=>{
+    const m=META[sym], q=data[sym];
+    if(!q || !(q.price>0)){
+      gh+=`<div class="q-card" style="--ac:${m.color}"><div class="q-head"><span class="q-tick">${m.name}</span></div><div class="q-na">시세를 불러오지 못했습니다</div></div>`;
+      return;
+    }
+    const c=chgChip(q.price,q.prevClose,q.currency);
+    let priceStr,krwStr='';
+    if(q.currency==='USD'){
+      priceStr='$'+q.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      if(fx) krwStr=`<div class="q-krw">≈ ${Math.round(q.price*fx).toLocaleString('ko-KR')}원</div>`;
+    }else{
+      priceStr=Math.round(q.price).toLocaleString('ko-KR')+'원';
+    }
+    gh+=`<div class="q-card" style="--ac:${m.color}">
+      <div class="q-head"><span class="q-tick">${m.name}</span><span class="q-badge ${m.mkt==='국내'?'kr':''}">${m.mkt}</span></div>
+      <div class="q-desc">${m.desc}</div>
+      <div class="q-price">${priceStr}</div>${krwStr}
+      <div class="q-chg ${c.cls}">${c.html}</div>
+    </div>`;
+  });
+  document.getElementById('quoteGrid').innerHTML=gh;
+  /* 포트폴리오 표 */
+  let pr='';
+  ['QQQM','SPLG','SCHD','069500.KS'].forEach(sym=>{
+    const m=META[sym], q=data[sym];
+    let priceStr='—',chgStr='—',chgColor='var(--gray)';
+    if(q && q.price>0){
+      priceStr=q.currency==='USD'?'$'+q.price.toFixed(2):Math.round(q.price).toLocaleString('ko-KR')+'원';
+      const c=chgChip(q.price,q.prevClose,q.currency);
+      chgStr=c.html;
+      chgColor=c.cls==='q-up'?'var(--red)':(c.cls==='q-down'?'var(--blue)':'var(--gray)');
+    }
+    pr+=`<tr><td>${m.name}</td><td><strong>${priceStr}</strong></td>
+      <td style="color:${chgColor};font-weight:700">${chgStr}</td>
+      <td>${m.pmt}만원</td><td>${m.wt}%</td>
+      <td><span class="badge ${m.mkt==='국내'?'bg':'bb'}">${m.mkt}</span></td></tr>`;
+  });
+  document.getElementById('portRows').innerHTML=pr;
+}
+async function loadQuotes(){
+  const btn=document.getElementById('refreshBtn');
+  btn.disabled=true;
+  setStatus('시세 불러오는 중…','');
+  try{
+    const data=await fetchLiveAll();
+    renderQuotes(data);
+    setStatus('실시간 시세 · '+fmtKST(new Date())+' 조회 (Yahoo Finance)','on');
+  }catch(e){
+    try{
+      const {data,info}=await fetchCache();
+      renderQuotes(data);
+      const when=info.updatedKST||(info.updated?fmtKST(new Date(info.updated)):'');
+      setStatus('자동 저장 시세 사용 · '+when+' 기준 (실시간 조회 실패)','cache');
+    }catch(e2){
+      setStatus('시세를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.','err');
+      document.getElementById('quoteGrid').innerHTML=
+        '<div class="note" style="grid-column:1/-1">⚠️ 네트워크 또는 시세 서버 문제로 현재가를 불러오지 못했습니다. 새로고침 버튼을 눌러 다시 시도해 주세요.</div>';
+    }
+  }finally{
+    btn.disabled=false;
+  }
+}
+document.getElementById('refreshBtn').addEventListener('click',loadQuotes);
+loadQuotes();
+/* 5분마다 자동 갱신 */
+setInterval(loadQuotes,5*60*1000);
+</script>
+</body>
+</html>
